@@ -112,6 +112,19 @@ export const greencodeTheme = EditorView.theme(
     '&.cm-focused .cm-cursor': { borderLeftColor: 'var(--sprout-400)' },
     '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection':
       { backgroundColor: 'rgba(79, 214, 119, 0.25)' },
+    '.cm-lintRange-error': {
+      backgroundImage: 'none',
+      textDecoration: 'underline wavy #ff8a80',
+      textUnderlineOffset: '3px',
+    },
+    '.cm-gutter-lint .cm-gutterElement': { padding: '0 2px 0 6px !important' },
+    '.cm-tooltip': {
+      backgroundColor: 'var(--forest-900)',
+      color: '#e6f1ea',
+      border: '1px solid var(--line-dark)',
+      borderRadius: '6px',
+    },
+    '.cm-diagnostic-error': { borderLeft: '3px solid #ff8a80' },
     '&.cm-focused .cm-matchingBracket': {
       backgroundColor: 'rgba(79, 214, 119, 0.18)',
       outline: '1px solid rgba(79, 214, 119, 0.4)',

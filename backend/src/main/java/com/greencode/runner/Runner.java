@@ -16,6 +16,8 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -27,7 +29,7 @@ import java.util.regex.Pattern;
  * greenCodeCustomVisitor) se usa tal cual. Esta clase solo:
  *  - lee el código de un archivo temporal,
  *  - deja que el Visitor lea "captar" desde la entrada estándar,
- *  - separa errores léxicos y sintácticos,
+ *  - separa errores léxicos y sintácticos y traduce sus mensajes (MensajesAntlr),
  *  - atrapa las excepciones del Visitor y las reporta.
  *
  * Protocolo con ExecutionService:
@@ -39,6 +41,8 @@ public final class Runner {
 
     public static final String MARCA_ERROR = "@@ERR";
     private static final Pattern LINEA = Pattern.compile("\\(Linea:\\s*(\\d+)\\)");
+    /** Tras el primer error sintáctico ANTLR intenta recuperarse y suele reportar errores derivados. */
+    private static final int MAX_SINTACTICOS = 3;
 
     private static PrintStream err;
     private static boolean huboErrores = false;
@@ -56,15 +60,27 @@ public final class Runner {
         }
         String codigo = Files.readString(Path.of(args[0]), StandardCharsets.UTF_8);
 
+        Escucha lexicos = new Escucha();
+        Escucha sintacticos = new Escucha();
+
         greenCodeLexer lexer = new greenCodeLexer(CharStreams.fromString(codigo));
         lexer.removeErrorListeners();
-        lexer.addErrorListener(new Escucha("lexico"));
+        lexer.addErrorListener(lexicos);
 
         greenCodeParser parser = new greenCodeParser(new CommonTokenStream(lexer));
         parser.removeErrorListeners();
-        parser.addErrorListener(new Escucha("sintactico"));
+        parser.addErrorListener(sintacticos);
 
         greenCodeParser.StartContext arbol = parser.start();
+
+        // Un error léxico (texto sin cerrar, carácter inválido) provoca errores sintácticos en cascada
+        // que confunden más de lo que ayudan: si hay léxicos, solo se reportan esos.
+        if (!lexicos.errores.isEmpty()) {
+            lexicos.errores.forEach(e -> reportar("lexico", e.linea, e.columna, MensajesAntlr.traducir(e.mensaje)));
+        } else {
+            sintacticos.errores.stream().limit(MAX_SINTACTICOS)
+                    .forEach(e -> reportar("sintactico", e.linea, e.columna, MensajesAntlr.traducir(e.mensaje)));
+        }
 
         // Igual que el Main original: el Visitor solo corre si no hubo errores de análisis.
         if (!huboErrores) {
@@ -129,17 +145,26 @@ public final class Runner {
                 mensaje.replaceAll("[\\t\\r\\n]+", " ")));
     }
 
-    private static final class Escucha extends BaseErrorListener {
-        private final String tipo;
+    private static final class ErrorAnalisis {
+        final int linea;
+        final int columna;
+        final String mensaje;
 
-        Escucha(String tipo) {
-            this.tipo = tipo;
+        ErrorAnalisis(int linea, int columna, String mensaje) {
+            this.linea = linea;
+            this.columna = columna;
+            this.mensaje = mensaje;
         }
+    }
+
+    /** Junta los errores de análisis; se reportan al terminar el parseo (ver main). */
+    private static final class Escucha extends BaseErrorListener {
+        final List<ErrorAnalisis> errores = new ArrayList<>();
 
         @Override
         public void syntaxError(Recognizer<?, ?> recognizer, Object offendingSymbol, int line,
                                 int charPositionInLine, String msg, RecognitionException e) {
-            reportar(tipo, line, charPositionInLine + 1, msg);
+            errores.add(new ErrorAnalisis(line, charPositionInLine + 1, msg));
         }
     }
 }

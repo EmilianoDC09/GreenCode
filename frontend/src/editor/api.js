@@ -38,17 +38,28 @@ export async function ejecutarPrograma(code, input) {
         timeMs: data.timeMs ?? 0,
       };
     }
+    // JSON con otro formato: el backend respondió, pero con el error genérico de Spring.
+    if (data && (data.status || data.error)) {
+      return errorLocal(
+        'servidor',
+        `El backend falló al procesar el programa (HTTP ${res.status}${data.error ? ': ' + data.error : ''}). ` +
+          'La causa aparece en la ventana "GreenCode - backend".'
+      );
+    }
+    // Sin JSON: el proxy de Vite no encontró nada en el puerto 8080.
     return errorLocal(
       'conexion',
-      `El servidor respondió ${res.status} sin un resultado válido. ¿Está corriendo el backend en el puerto 8080?`
+      'El backend no responde en el puerto 8080. Revisa que la ventana "GreenCode - backend" diga ' +
+        '"Tomcat started on port 8080"; si acabas de iniciarlo, espera unos segundos y vuelve a ejecutar.'
     );
   } catch (e) {
     if (e.name === 'AbortError') {
       return errorLocal('conexion', `El intérprete no respondió en ${TIMEOUT_MS / 1000} s.`);
     }
+    // fetch ni siquiera obtuvo respuesta: el servidor de desarrollo (Vite) no está corriendo.
     return errorLocal(
       'conexion',
-      'No se pudo conectar con el intérprete. Inicia el backend con: cd backend; mvn spring-boot:run'
+      'No se pudo conectar con el servidor de la página. Revisa que la ventana "GreenCode - frontend" siga abierta.'
     );
   } finally {
     clearTimeout(timer);

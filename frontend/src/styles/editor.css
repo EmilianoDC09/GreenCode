@@ -192,6 +192,25 @@
 .out--error {
   color: #ff8a80;
 }
+.ws-tab-dot--cambios {
+  background: var(--wheat);
+}
+.out--link {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.out--link:hover,
+.out--link:focus-visible {
+  text-decoration: underline;
+  outline: none;
+}
 .out--trace {
   color: rgba(167, 194, 179, 0.75);
   font-size: 11.5px;

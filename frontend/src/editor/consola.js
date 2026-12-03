@@ -1,10 +1,11 @@
 /**
  * Convierte la respuesta de /api/run en líneas de consola: { tipo, texto }.
  * tipo = 'info' | 'ok' | 'error' | 'muted' | 'trace' (clases .out--* de editor.css).
+ * Los errores con línea traen { linea, col } para que la consola pueda saltar a ella.
  */
 export const MAX_LINEAS = 500;
 
-const ETIQUETAS = {
+export const ETIQUETAS = {
   lexico: 'Error léxico',
   sintactico: 'Error sintáctico',
   semantico: 'Error semántico',
@@ -43,7 +44,12 @@ export function lineasDeResultado(r, verTraza) {
   }
 
   for (const e of r.errors) {
-    lineas.push({ tipo: 'error', texto: `${ETIQUETAS[e.type] ?? 'Error'}${ubicacion(e)}: ${e.message}` });
+    lineas.push({
+      tipo: 'error',
+      texto: `${ETIQUETAS[e.type] ?? 'Error'}${ubicacion(e)}: ${e.message}`,
+      linea: Number.isInteger(e.line) ? e.line : null,
+      col: Number.isInteger(e.col) ? e.col : null,
+    });
   }
 
   const tiempo = r.timeMs > 0 ? ` · ${r.timeMs} ms` : '';

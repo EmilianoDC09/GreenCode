@@ -35,7 +35,7 @@ Ejecuta un programa GreenCode con el intérprete original (ANTLR4 + `greenCodeCu
 | `ok` | boolean | `true` si no hubo ningún error. |
 | `output` | string[] | Líneas producidas por `emitir`, en orden. Puede traer salida parcial aunque `ok` sea `false`. |
 | `trace` | string[] | Traza del Visitor; la consola la muestra solo con "Ver traza". |
-| `errors[].type` | string | `lexico`, `sintactico`, `semantico` o `ejecucion`. |
+| `errors[].type` | string | `lexico`, `sintactico`, `semantico` o `ejecucion` (errores del programa); `peticion` o `servidor` (errores de la plataforma). |
 | `errors[].line` | number o null | Línea del error, si se conoce. |
 | `errors[].col` | number o null | Columna (solo léxicos y sintácticos). |
 | `errors[].message` | string | Mensaje legible para el usuario. |
@@ -44,7 +44,9 @@ Ejecuta un programa GreenCode con el intérprete original (ANTLR4 + `greenCodeCu
 ### Límites y otros códigos
 
 - Timeout de 5 s: error `ejecucion` "tiempo de ejecución excedido". Salida máxima: 64 KB.
-- 400: `code` ausente o vacío. 500: falla del servidor, no del programa.
+- 400 (`peticion`): `code` ausente o vacío, o cuerpo que no es JSON válido.
+- 500 (`servidor`): falla del servidor, no del programa. También llega en el formato de esta respuesta, con la causa en `message`; el detalle completo queda en la consola de Spring.
+- Los mensajes léxicos y sintácticos se traducen al español (`runner/MensajesAntlr.java`). Si hay errores léxicos solo se reportan esos (los sintácticos serían consecuencia); de los sintácticos se reportan como máximo 3.
 - Backend en `http://localhost:8080`; frontend de desarrollo en `http://localhost:5173` (Vite redirige `/api`).
 
 ## Interfaces del frontend
